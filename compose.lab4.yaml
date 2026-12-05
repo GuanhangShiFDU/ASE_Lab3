@@ -1,0 +1,4 @@
+# Order Query replicas share the Compose service name and do not need host ports.
+services:
+  order-query:
+    ports: !reset []
