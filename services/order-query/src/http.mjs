@@ -1,5 +1,7 @@
 import { verifyUserToken } from '../shared/jwt.mjs';
 
+export { createDriverLookup } from './driver-lookup.mjs';
+
 const idPattern = '[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}';
 const detailPath = new RegExp(`^/orders/(${idPattern})$`);
 const cursorPattern = new RegExp(`^(-?[0-9]{1,16}):(${idPattern})$`);
@@ -12,26 +14,6 @@ function send(response, status, data) {
 }
 
 const fail = (response, status, code, message) => send(response, status, { error: { code, message } });
-
-export function createDriverLookup({ url, token }) {
-  return async driverId => {
-    try {
-      const response = await fetch(new URL(`/internal/drivers/${encodeURIComponent(driverId)}`, url), {
-        headers: { Authorization: `Bearer ${token}` },
-        signal: AbortSignal.timeout(1200),
-      });
-      if (!response.ok) {
-        await response.body?.cancel();
-        return null;
-      }
-      const driver = await response.json();
-      return driver.driverId === driverId && typeof driver.displayName === 'string'
-        ? { driverId, displayName: driver.displayName } : null;
-    } catch {
-      return null;
-    }
-  };
-}
 
 export function createReadHandler({ model, lookupDriver, signingKey }) {
   async function combine(order) {
