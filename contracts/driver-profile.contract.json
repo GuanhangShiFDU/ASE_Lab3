@@ -1,0 +1,47 @@
+{
+  "provider": "Driver",
+  "consumer": "Order Query",
+  "interactions": [
+    {
+      "id": "existing-driver",
+      "request": {
+        "method": "GET",
+        "path": "/internal/drivers/driver-1",
+        "authentication": "internal-bearer"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": { "driverId": "driver-1", "displayName": "司机一" }
+      },
+      "consumer": {
+        "driverId": "driver-1",
+        "driverProfileStatus": "AVAILABLE",
+        "driver": { "driverId": "driver-1", "displayName": "司机一" }
+      }
+    },
+    {
+      "id": "missing-driver",
+      "request": {
+        "method": "GET",
+        "path": "/internal/drivers/contract-missing-driver",
+        "authentication": "internal-bearer"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": { "error": { "code": "NOT_FOUND" } }
+      },
+      "consumer": {
+        "driverId": "contract-missing-driver",
+        "driverProfileStatus": "UNAVAILABLE",
+        "driver": null
+      }
+    }
+  ],
+  "missingCredentials": {
+    "status": 401,
+    "contentType": "application/json",
+    "body": { "error": { "code": "UNAUTHORIZED" } }
+  }
+}
