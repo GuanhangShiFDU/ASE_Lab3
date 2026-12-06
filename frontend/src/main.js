@@ -24,7 +24,7 @@ let drawMap;
 const money = cents => cents == null ? '—' : `¥${(cents / 100).toFixed(2)}`;
 const kilometers = meters => meters == null ? '—' : `${(meters / 1000).toFixed(2)} 公里`;
 const position = place => place ? `${place.longitude.toFixed(4)}, ${place.latitude.toFixed(4)}` : '—';
-const endpoint = (id, action) => `/orders/${id}/${action}`;
+const endpoint = (id, action) => `/order/orders/${id}/${action}`;
 const savedKey = id => `lab3-order:${id}`;
 
 class ApiError extends Error {
@@ -41,7 +41,7 @@ async function api(path, { method = 'GET', body, key, session = state.session } 
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   let result;
   try {
-    result = await fetch('/api' + path, {
+    result = await fetch(path, {
       method, headers, body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(5500),
     });
@@ -234,13 +234,13 @@ async function sync({ manual = false } = {}) {
   const before = state.order;
   const role = session.account.role;
   const isDriver = role === 'driver';
-  const currentPath = isDriver ? '/drivers/me/order' : '/orders/current';
+  const currentPath = isDriver ? '/order-query/drivers/me/order' : '/order-query/orders/current';
   const activeSession = () => state.session === session && revision === version;
 
   const readOrder = async () => {
     if (before && !terminal(before.status)) {
       try {
-        return await api(`/orders/${before.orderId}`, { session });
+        return await api(`/order-query/orders/${before.orderId}`, { session });
       } catch (error) {
         if (error.status !== 404) throw error;
         // A successful write may be ahead of the read model.
@@ -253,8 +253,8 @@ async function sync({ manual = false } = {}) {
   try {
     const tasks = [readOrder()];
     if (isDriver) {
-      tasks.push(api('/drivers/me/status', { session }), api('/drivers/me/offers', { session }),
-        state.pendingOffer ? api(`/offers/${state.pendingOffer}`, { session }) : Promise.resolve(null));
+      tasks.push(api('/api/drivers/me/status', { session }), api('/api/drivers/me/offers', { session }),
+        state.pendingOffer ? api(`/api/offers/${state.pendingOffer}`, { session }) : Promise.resolve(null));
     }
     const results = await Promise.allSettled(tasks);
     if (!activeSession()) return;
@@ -317,7 +317,7 @@ function changeOrder(id, verb) {
 
 function respond(offer, verb) {
   return busy(async () => {
-    const result = await command(`/offers/${offer.offerId}/${verb}`);
+    const result = await command(`/api/offers/${offer.offerId}/${verb}`);
     state.offers = state.offers.filter(item => item.offerId !== offer.offerId);
     if (verb === 'accept') {
       state.pendingOffer = offer.offerId;
@@ -335,7 +335,7 @@ async function loadHistory(more = false) {
   const request = ++historyRequest;
   const cursor = more && state.historyCursor ? `&before=${encodeURIComponent(state.historyCursor)}` : '';
   try {
-    const page = await api('/orders/history?limit=6' + cursor, { session });
+    const page = await api('/order-query/orders/history?limit=6' + cursor, { session });
     if (state.session !== session || request !== historyRequest) return;
     state.history = more ? [...state.history, ...page.orders] : page.orders;
     state.historyCursor = page.nextCursor;
@@ -378,7 +378,7 @@ for (const node of document.querySelectorAll('[data-login]')) {
     loggingIn = true;
     by('login-message').textContent = '正在登录…';
     try {
-      const login = await api('/auth/login', { method: 'POST', body: { accountId: node.dataset.login } });
+      const login = await api('/api/auth/login', { method: 'POST', body: { accountId: node.dataset.login } });
       const session = { token: login.token, account: login.account, expiresAt: Date.now() + login.expiresIn * 1000 };
       sessionStorage.setItem('lab3-session', JSON.stringify(session));
       by('login-message').textContent = '';
@@ -407,20 +407,20 @@ by('refresh').addEventListener('click', () => { void sync({ manual: true }); });
 by('history-refresh').addEventListener('click', () => { void loadHistory(); });
 by('history-more').addEventListener('click', () => { void loadHistory(true); });
 by('driver-toggle').addEventListener('click', () => void busy(async () => {
-  state.driver = await command('/drivers/me/status', { online: !state.driver.online }, 'PUT');
+  state.driver = await command('/api/drivers/me/status', { online: !state.driver.online }, 'PUT');
   notify(state.driver.online ? '已上线。' : '已暂停接单。');
 }));
 by('estimate-btn').addEventListener('click', () => void busy(async () => {
   const data = choice();
   if (data.pickup === data.dropoff) return notify('上车点和目的地需要不同。', true);
-  const estimate = await api('/orders/estimate', { method: 'POST', body: data });
+  const estimate = await api('/order/orders/estimate', { method: 'POST', body: data });
   const current = choice();
   if (current.pickup === data.pickup && current.dropoff === data.dropoff) state.quote = estimate;
 }));
 by('book').addEventListener('click', () => void busy(async () => {
   const data = choice();
   if (data.pickup === data.dropoff) return notify('上车点和目的地需要不同。', true);
-  remember(await command('/orders', data));
+  remember(await command('/order/orders', data));
   notify('叫车已受理，正在寻找司机。');
 }));
 try {
