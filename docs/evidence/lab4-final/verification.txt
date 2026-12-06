@@ -1,0 +1,86 @@
+Lab4 final acceptance #71318307
+Date: 2026-12-06 (Asia/Shanghai)
+CodeArts lab3 master and GitHub master: 44983a19568385634a5412221f504c76bd2f73bc
+Source: clean CodeArts clone; clean Compose project ase-lab4-71318307 with a new database volume
+Environment: macOS 26.6.2, Docker 29.4.3, Docker Compose v5.1.4
+Compose files: compose.yaml and compose.lab4.yaml
+Gateway used for final integration: http://127.0.0.1:19800
+
+Selected output from the clean Compose run
+NAME                              IMAGE                           COMMAND                  SERVICE       CREATED              STATUS                        PORTS
+ase-lab4-71318307-db-1            ase-lab4-71318307-db            "docker-entrypoint.s…"   db            About a minute ago   Up About a minute (healthy)   3306/tcp, 33060/tcp
+ase-lab4-71318307-dispatch-1      ase-lab4-71318307-dispatch      "docker-entrypoint.s…"   dispatch      About a minute ago   Up 52 seconds (healthy)       127.0.0.1:19804->3000/tcp
+ase-lab4-71318307-driver-1        ase-lab4-71318307-driver        "docker-entrypoint.s…"   driver        About a minute ago   Up 52 seconds (healthy)       127.0.0.1:19803->3000/tcp
+ase-lab4-71318307-frontend-1      ase-lab4-71318307-frontend      "/docker-entrypoint.…"   frontend      About a minute ago   Up About a minute             127.0.0.1:19800->80/tcp
+ase-lab4-71318307-order-1         ase-lab4-71318307-order         "docker-entrypoint.s…"   order         About a minute ago   Up 52 seconds (healthy)       127.0.0.1:19801->3000/tcp
+ase-lab4-71318307-order-query-1   ase-lab4-71318307-order-query   "docker-entrypoint.s…"   order-query   About a minute ago   Up 52 seconds (healthy)       3000/tcp
+OK order
+OK order-query
+OK driver
+OK dispatch
+OK lab3_order
+OK lab3_order_query
+OK lab3_driver
+OK lab3_dispatch
+✔ Driver provides existing-driver according to the Order Query contract (48.55425ms)
+✔ Driver provides missing-driver according to the Order Query contract (5.59725ms)
+✔ Driver requires internal bearer authorization for profile lookup (3.905625ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 200.029667
+Order f76387f9-ad5b-4533-bde0-b7183a0a016f: gateway estimate HTTP 200 (4839 cents); create HTTP 201 MATCHING; same key returned same order ID
+Dispatch offer d50a9925-c059-47ef-9cb4-ec611a217bed: accept HTTP 202; both clients read ASSIGNED, Query details include 司机一
+Initial 1 replica: Order container DNS order-query -> 172.21.0.6:3000
+Scale 2: Order container DNS order-query -> 172.21.0.6:3000, 172.21.0.8:3000
+Both Query replicas served HTTP 200 for the same order: 172.21.0.6:3000, 172.21.0.8:3000
+Scale 1: Order container DNS order-query -> 172.21.0.6:3000
+After scale-down: five HTTP 200 reads of f76387f9-ad5b-4533-bde0-b7183a0a016f used only 172.21.0.6:3000
+Driver stopped: four HTTP 200 UNAVAILABLE reads retained order and driver ID. Driver restarted: same Query container restored AVAILABLE.
+order-query-1  | [order-query:driver] retry { reason: 'network' }
+order-query-1  | [order-query:driver] retry { reason: 'network' }
+order-query-1  | [order-query:driver] retry { reason: 'network' }
+order-query-1  | [order-query:driver] circuit_open { reason: 'network', cooldownMs: 2000 }
+order-query-1  | [order-query:driver] circuit_skipped
+order-query-1  | [order-query:driver] circuit_half_open
+order-query-1  | [order-query:driver] circuit_closed
+Order f76387f9-ad5b-4533-bde0-b7183a0a016f: ARRIVED -> IN_PROGRESS -> COMPLETED; history HTTP 200 contains the order, Driver available again
+dispatch-1  | [dispatch] offered f76387f9-ad5b-4533-bde0-b7183a0a016f driver-1
+frontend-1  | POST /orders 201 upstream=172.21.0.7:3000
+frontend-1  | POST /orders 201 upstream=172.21.0.7:3000
+frontend-1  | POST /orders/f76387f9-ad5b-4533-bde0-b7183a0a016f/finish 200 upstream=172.21.0.7:3000
+order-1     | [order-worker] delivery done f76387f9-ad5b-4533-bde0-b7183a0a016f e47688a7-afe4-45f0-8566-4005f876f4b1
+order-1     | [order-worker] delivery done f76387f9-ad5b-4533-bde0-b7183a0a016f 39c6c703-81a4-48c7-817c-413329429926
+order-1     | [order-worker] delivery done f76387f9-ad5b-4533-bde0-b7183a0a016f 88b9200d-9f2f-45e4-967d-7292ad9c8ab0
+order-1     | [order-worker] delivery done f76387f9-ad5b-4533-bde0-b7183a0a016f 020dc141-3747-4dfa-8e92-c7189438981b
+order-1     | [order-worker] delivery done f76387f9-ad5b-4533-bde0-b7183a0a016f cf53a7a0-f63b-487c-b5f2-b5616f692861
+PASS Lab4 gateway, real dispatch, Query replica scaling and DNS, circuit recovery, and full order completion
+
+Chrome check after the gateway flow
+- 乘客一 opened the history entry 人民广场 → 虹桥火车站 · 已完成.
+- The expanded entry displayed 14.56 公里 · ¥48.39, driver-1,
+  and order f76387f9-ad5b-4533-bde0-b7183a0a016f.
+
+Additional suites on the same commit (separate isolated environments)
+- Driver profile contract consumer: PASS 2/2, Driver 200 -> detail 200 AVAILABLE;
+  Driver 404 -> detail 200 UNAVAILABLE, with the same base order.
+- Order Query resilience: PASS 6/6, including two attempts on body timeout,
+  one retry after a temporary 503, five simultaneous requests using four Driver
+  calls, a failed single circuit probe reopening, and successful recovery probe.
+- Order and frontend state unit tests: PASS 11/11.
+- Order component tests: PASS 6/6 against MySQL 8.4.
+- Order HTTP smoke: PASS auth, estimate, idempotency, shared-driver race, cancel/start
+  race, slot release, rebooking, match failure and completion.
+- Order cross-service recovery smoke: PASS durable retry counters, Order restart,
+  event deduplication, protection of a new reservation, completion auto-release.
+- Driver HTTP smoke and after-restart checks: PASS login, availability, reservation
+  races, offline trip, late release and persisted reservation/release.
+- Dispatch HTTP smoke: PASS no-driver case, rejection/acceptance, cancellation,
+  offline race, ownership, persisted expiry and reoffer after restart.
+- Order Query HTTP smoke: PASS persisted projection, identity scope, composition,
+  Driver outage, Query catch-up, duplicate and stale events, history pagination,
+  and reads independent of Order.
