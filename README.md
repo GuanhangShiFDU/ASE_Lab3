@@ -26,6 +26,8 @@ sh scripts/smoke.sh
 
 Lab4 使用 [Compose 服务发现与扩缩容](docs/lab4-discovery-scaling.md) 中的 `compose.lab4.yaml` 叠加配置。启用后通过前端入口访问 Order Query，也可在容器内访问 `order-query:3000`。上表的宿主机 18102 端口用于基础 Compose 配置的 Lab3 直连测试。
 
+前端在同一个 Nginx 入口通过 `/order/` 写入订单、通过 `/order-query/` 查询订单。见 [Lab4 API 网关](docs/lab4-api-gateway.md) 的路由规则和请求示例。
+
 ## 数据库与演示数据
 
 Compose 内使用 `db:3306`，MySQL 端口不映射到宿主机。每个服务收到自己的 `DB_HOST`、`DB_NAME`、`DB_USER`、`DB_PASSWORD`。四个账号只获准访问各自的库 `lab3_order`、`lab3_order_query`、`lab3_driver` 和 `lab3_dispatch`。跨服务读取通过接口或事件。应用容器不使用 root 账号。
