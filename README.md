@@ -4,6 +4,8 @@
 
 本实验在 Lab3 的四个 Node.js 24 服务、MySQL 8.4 和双角色前端上增加微服务治理与契约测试。[Lab4 实验报告](lab4-report.md)汇总实现、复现方式与验证证据。
 
+Lab5 观测组件的启动命令、Grafana 地址和接入约定见 [Lab5 可观测环境](docs/lab5-observability-setup.md)。
+
 ## 启动 Lab4
 
 在仓库根目录运行。需要 Docker 与支持 `!reset` 的 Docker Compose，首次构建需要访问 Docker 镜像仓库和 npm 源。可复制 `.env.example` 为 `.env` 调整宿主机端口与演示配置。

@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 5s
+  scrape_timeout: 3s
+
+scrape_configs:
+  - job_name: lab5-collector
+    honor_labels: true
+    static_configs:
+      - targets: ["collector:9464"]
