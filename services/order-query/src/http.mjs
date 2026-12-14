@@ -5,6 +5,7 @@ export { createDriverLookup } from './driver-lookup.mjs';
 const idPattern = '[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}';
 const detailPath = new RegExp(`^/orders/(${idPattern})$`);
 const cursorPattern = new RegExp(`^(-?[0-9]{1,16}):(${idPattern})$`);
+const detailResults = { AVAILABLE: 'complete', NOT_ASSIGNED: 'not_assigned', UNAVAILABLE: 'degraded' };
 
 function send(response, status, data) {
   response.writeHead(status, {
@@ -15,7 +16,7 @@ function send(response, status, data) {
 
 const fail = (response, status, code, message) => send(response, status, { error: { code, message } });
 
-export function createReadHandler({ model, lookupDriver, signingKey }) {
+export function createReadHandler({ model, lookupDriver, signingKey, startDetailObservation }) {
   async function combine(order) {
     if (!order) return null;
     if (!order.driverId) return { ...order, driver: null, driverProfileStatus: 'NOT_ASSIGNED' };
@@ -38,6 +39,7 @@ export function createReadHandler({ model, lookupDriver, signingKey }) {
     if (request.method !== 'GET' || (!detail && !history && !currentRole)) {
       return fail(response, 404, 'NOT_FOUND', 'Route not found');
     }
+    const recordDetailResult = detail ? startDetailObservation?.() : undefined;
     const token = /^Bearer ([^\s]+)$/i.exec(request.headers.authorization ?? '')?.[1];
     const actor = token && verifyUserToken(token, signingKey);
     if (!actor) return fail(response, 401, 'UNAUTHORIZED', 'Missing or invalid credentials');
@@ -64,8 +66,11 @@ export function createReadHandler({ model, lookupDriver, signingKey }) {
       if (!order) return fail(response, 404, 'NOT_FOUND', 'Order is not present in the read model');
       const ownerId = actor.role === 'passenger' ? order.passengerId : order.driverId;
       if (ownerId !== actor.id) return fail(response, 403, 'FORBIDDEN', 'Actor does not own this order');
-      return send(response, 200, await combine(order));
+      const data = await combine(order);
+      recordDetailResult?.(detailResults[data.driverProfileStatus]);
+      return send(response, 200, data);
     } catch (error) {
+      recordDetailResult?.('error');
       console.error('[order-query]', path, error.code ?? error.name);
       return fail(response, 503, 'UNAVAILABLE', 'Read model temporarily unavailable');
     }
