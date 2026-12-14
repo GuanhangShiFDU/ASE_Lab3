@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { trace } from '@opentelemetry/api';
 import { checkDatabase, createDatabase } from '../shared/database.mjs';
 import { createInboxHandler, initializeInbox } from './inbox.mjs';
 import { createReadModel, initializeReadModel, startProjector } from './read-model.mjs';
@@ -17,6 +18,12 @@ const receiveEvent = createInboxHandler(database, token);
 const read = createReadHandler({
   model: createReadModel(database), signingKey,
   lookupDriver: createDriverLookup({ url: process.env.DRIVER_URL ?? 'http://driver:3000', token }),
+  startDetailObservation() {
+    const span = trace.getActiveSpan();
+    span?.setAttribute('http.route', '/orders/{id}');
+    span?.updateName('GET /orders/{id}');
+    return result => span?.setAttribute('app.order_query.result', result);
+  },
 });
 
 createServer(async (request, response) => {

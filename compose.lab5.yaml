@@ -1,4 +1,25 @@
+x-lab5-tracing: &lab5-tracing
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4318
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_TRACES_EXPORTER: otlp
+  OTEL_METRICS_EXPORTER: none
+  OTEL_LOGS_EXPORTER: none
+  OTEL_PROPAGATORS: tracecontext
+  OTEL_SEMCONV_STABILITY_OPT_IN: http
+
 services:
+  order-query:
+    command: &lab5-node ["node", "--import", "./shared/telemetry.mjs", "src/server.mjs"]
+    environment:
+      <<: *lab5-tracing
+      OTEL_SERVICE_NAME: order-query
+
+  driver:
+    command: *lab5-node
+    environment:
+      <<: *lab5-tracing
+      OTEL_SERVICE_NAME: driver
+
   collector:
     image: otel/opentelemetry-collector-contrib:0.144.0
     command: ["--config=/etc/otelcol-contrib/config.yaml"]
