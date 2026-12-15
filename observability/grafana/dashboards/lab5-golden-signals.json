@@ -1,0 +1,302 @@
+{
+  "uid": "lab5-golden-signals",
+  "title": "Lab5 · Order Query 黄金指标",
+  "description": "GET /order-query/orders/{id} 的流量、延迟、错误、运行时压力及业务结果。",
+  "schemaVersion": 39,
+  "version": 1,
+  "tags": [
+    "lab5",
+    "order-query"
+  ],
+  "time": {
+    "from": "now-10m",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "流量 · 详情请求速率",
+      "description": "网关路由 /order-query/orders/{id} 在服务内使用 /orders/{id}。汇总所有副本、所有 HTTP 返回状态的请求数。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: req/s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum (rate(lab5_order_query_detail_duration_seconds_count{http_route=\"/orders/{id}\"}[$__rate_interval]))",
+          "legendFormat": "详情请求",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "延迟 · 平均与 P95",
+      "description": "平均耗时为直方图总耗时增量除以请求数增量。P95 在汇总所有副本的耗时桶后估算。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum (rate(lab5_order_query_detail_duration_seconds_sum{http_route=\"/orders/{id}\"}[$__rate_interval])) / (sum (rate(lab5_order_query_detail_duration_seconds_count{http_route=\"/orders/{id}\"}[$__rate_interval])) > 0)",
+          "legendFormat": "平均",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(lab5_order_query_detail_duration_seconds_bucket{http_route=\"/orders/{id}\"}[$__rate_interval])))",
+          "legendFormat": "P95",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "错误 · HTTP 5xx 比例",
+      "description": "5xx 请求占所有详情 HTTP 请求的比例。健康流量显示 0%，无流量时留空。返回 HTTP 200 的降级请求由右侧业务面板统计。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum (rate(lab5_order_query_detail_duration_seconds_count{http_route=\"/orders/{id}\",http_response_status_code=~\"5..\"}[$__rate_interval])) or (0 * sum (rate(lab5_order_query_detail_duration_seconds_count{http_route=\"/orders/{id}\"}[$__rate_interval])))) / (sum (rate(lab5_order_query_detail_duration_seconds_count{http_route=\"/orders/{id}\"}[$__rate_interval])) > 0)",
+          "legendFormat": "HTTP 5xx",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "错误 · 业务失败比例",
+      "description": "degraded 与 error 占已分类业务结果的比例，包含返回 HTTP 200 的降级。无已分类流量时留空。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum (rate(lab5_order_query_detail_results_total{http_route=\"/orders/{id}\",result=~\"degraded|error\"}[$__rate_interval])) or (0 * sum (rate(lab5_order_query_detail_results_total{http_route=\"/orders/{id}\"}[$__rate_interval])))) / (sum (rate(lab5_order_query_detail_results_total{http_route=\"/orders/{id}\"}[$__rate_interval])) > 0)",
+          "legendFormat": "降级或错误",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "饱和度 · 事件循环利用率",
+      "description": "每个 Order Query 实例的 Node.js 事件循环利用率。越接近 100%，说明事件循环忙碌时间占比越高。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "nodejs_eventloop_utilization_ratio{job=\"order-query\"}",
+          "legendFormat": "{{instance}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "业务 · 详情结果速率",
+      "description": "按 result 拆分已分类的详情请求，包含 complete、not_assigned、degraded 和 error。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: req/s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (result) (rate(lab5_order_query_detail_results_total{http_route=\"/orders/{id}\"}[$__rate_interval]))",
+          "legendFormat": "{{result}}",
+          "range": true
+        }
+      ]
+    }
+  ]
+}

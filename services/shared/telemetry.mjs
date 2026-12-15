@@ -1,6 +1,7 @@
 import { register } from 'node:module';
 import { hostname } from 'node:os';
 import { HttpInstrumentation } from '@opentelemetry/instrumentation-http';
+import { RuntimeNodeInstrumentation } from '@opentelemetry/instrumentation-runtime-node';
 import { UndiciInstrumentation } from '@opentelemetry/instrumentation-undici';
 import { resourceFromAttributes } from '@opentelemetry/resources';
 import { NodeSDK } from '@opentelemetry/sdk-node';
@@ -16,6 +17,7 @@ const sdk = new NodeSDK({
       disableOutgoingRequestInstrumentation: true,
     }),
     new UndiciInstrumentation(),
+    new RuntimeNodeInstrumentation(),
   ],
 });
 sdk.start();
