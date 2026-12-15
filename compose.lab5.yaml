@@ -69,6 +69,7 @@ services:
     volumes:
       - ./observability/grafana/datasources.yaml:/etc/grafana/provisioning/datasources/lab5.yaml:ro
       - ./observability/grafana/golden-signals-provider.yaml:/etc/grafana/provisioning/dashboards/lab5.yaml:ro
+      - ./observability/grafana/slo-alerting.yaml:/etc/grafana/provisioning/alerting/lab5.yaml:ro
       - ./observability/grafana/dashboards:/var/lib/grafana/lab5-dashboards:ro
       - lab5_grafana:/var/lib/grafana
     depends_on:

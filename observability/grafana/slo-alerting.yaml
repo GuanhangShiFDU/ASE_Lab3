@@ -1,0 +1,65 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: lab5-order-query-slo
+    folder: Lab5
+    interval: 10s
+    rules:
+      - uid: lab5-order-query-business-failure
+        title: Lab5 Order Query business failure
+        condition: B
+        for: 20s
+        noDataState: NoData
+        execErrState: Error
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 60
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: >-
+                (sum(increase(lab5_order_query_detail_results_total{job="order-query",http_route="/orders/{id}",result=~"degraded|error"}[1m]))
+                / (sum(increase(lab5_order_query_detail_results_total{job="order-query",http_route="/orders/{id}"}[1m])) >= 5))
+                or (0 * sum(increase(lab5_order_query_detail_results_total{job="order-query",http_route="/orders/{id}"}[1m])))
+              instant: true
+              range: false
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            relativeTimeRange:
+              from: 0
+              to: 0
+            model:
+              conditions:
+                - evaluator:
+                    params: [0.2]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [B]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              refId: B
+              type: threshold
+        labels:
+          service: order-query
+          route: /order-query/orders/{id}
+          severity: warning
+        annotations:
+          summary: 已分类订单详情的业务失败比例超过 20%
+          description: 最近 1 分钟至少有 5 次已分类请求，降级或错误比例持续 20 秒高于阈值。请核对业务错误面板及 Driver 依赖。
+          __dashboardUid__: lab5-golden-signals
+          __panelId__: '4'
