@@ -39,7 +39,7 @@ export function createReadHandler({ model, lookupDriver, signingKey, startDetail
     if (request.method !== 'GET' || (!detail && !history && !currentRole)) {
       return fail(response, 404, 'NOT_FOUND', 'Route not found');
     }
-    const recordDetailResult = detail ? startDetailObservation?.() : undefined;
+    const recordDetailResult = detail ? startDetailObservation?.(response) : undefined;
     const token = /^Bearer ([^\s]+)$/i.exec(request.headers.authorization ?? '')?.[1];
     const actor = token && verifyUserToken(token, signingKey);
     if (!actor) return fail(response, 401, 'UNAUTHORIZED', 'Missing or invalid credentials');
