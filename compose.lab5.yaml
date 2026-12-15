@@ -3,7 +3,9 @@ x-lab5-tracing: &lab5-tracing
   OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
   OTEL_TRACES_EXPORTER: otlp
   OTEL_METRICS_EXPORTER: none
-  OTEL_LOGS_EXPORTER: none
+  OTEL_LOGS_EXPORTER: otlp
+  # Keep the container hostname assigned by telemetry.mjs as the instance ID.
+  OTEL_NODE_RESOURCE_DETECTORS: process,host,os,env
   OTEL_PROPAGATORS: tracecontext
   OTEL_SEMCONV_STABILITY_OPT_IN: http
 
