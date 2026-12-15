@@ -1,0 +1,11 @@
+PASS Lab4 only: frontend gateway HTML 200, six Compose services, no OTEL_SERVICE_NAME
+PASS Gateway demo logins, no active orders before test
+PASS order=f0279182-dd50-4cc3-830c-6e79510505f7 creation HTTP 201, dispatch accepted, detail HTTP 200 ASSIGNED/AVAILABLE
+PASS scale=1 OK=12/12 DNS=172.21.0.4 upstreamHits={"172.21.0.4:3000":12}
+PASS scale=2 OK=12/12 DNS=172.21.0.4,172.21.0.8 upstreamHits={"172.21.0.4:3000":6,"172.21.0.8:3000":6}
+PASS scale=1 OK=12/12 DNS=172.21.0.4 upstreamHits={"172.21.0.4:3000":12}
+PASS Nginx container unchanged through scale changes
+PASS arrive -> ARRIVED, version=3
+PASS start -> IN_PROGRESS, version=4
+PASS finish -> COMPLETED, version=5
+PASS COMPLETED in passenger history; no active order; Driver released
