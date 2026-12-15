@@ -1,0 +1,250 @@
+{
+  "baselineCommit": "343c1090ff87201ad813f9e715f9da61fc06faba",
+  "project": "ase-lab5-71350633",
+  "alert": {
+    "uid": "lab5-order-query-business-failure",
+    "title": "Lab5 Order Query business failure",
+    "group": "lab5-order-query-slo",
+    "folder": "Lab5"
+  },
+  "phases": [
+    {
+      "phase": "healthy",
+      "observedAt": "2026-12-15T11:20:16.469Z",
+      "state": "inactive",
+      "evaluationTime": "2026-12-15T11:20:10Z",
+      "requests": 40,
+      "statusCode": 200,
+      "profileStatus": "AVAILABLE",
+      "complete": 28,
+      "degraded": 0,
+      "error": 0,
+      "classified": 28.44341818181818,
+      "failed": 0,
+      "failureRatio": 0,
+      "http5xx": 0,
+      "rps": 0.42085,
+      "p95Seconds": 0.009711538461538462
+    },
+    {
+      "phase": "outage_pending",
+      "observedAt": "2026-12-15T11:20:30.181Z",
+      "state": "pending",
+      "evaluationTime": "2026-12-15T11:20:30Z",
+      "requests": 40,
+      "statusCode": 200,
+      "profileStatus": "UNAVAILABLE",
+      "complete": 40,
+      "degraded": 16,
+      "error": 0,
+      "classified": 60.65741767732786,
+      "failed": 17.330399839991273,
+      "failureRatio": 0.28570948951671116,
+      "http5xx": 0,
+      "rps": 1.05436,
+      "p95Seconds": 0.14249999999999982
+    },
+    {
+      "phase": "outage_firing",
+      "observedAt": "2026-12-15T11:20:50.986Z",
+      "state": "firing",
+      "evaluationTime": "2026-12-15T11:20:50Z",
+      "requests": 103,
+      "statusCode": 200,
+      "profileStatus": "UNAVAILABLE",
+      "complete": 40,
+      "degraded": 92,
+      "error": 0,
+      "classified": 133.03201876397753,
+      "failed": 92.63899343624428,
+      "failureRatio": 0.696366140249306,
+      "http5xx": 0,
+      "rps": 2.128362476252375,
+      "p95Seconds": 0.020574999999999975
+    },
+    {
+      "phase": "recovery",
+      "observedAt": "2026-12-15T11:21:50.827Z",
+      "state": "inactive",
+      "evaluationTime": "2026-12-15T11:21:50Z",
+      "requests": 171,
+      "statusCode": 200,
+      "profileStatus": "AVAILABLE",
+      "complete": 201,
+      "degraded": 103,
+      "error": 0,
+      "classified": 175.62997709174212,
+      "failed": 0,
+      "failureRatio": 0,
+      "http5xx": 0,
+      "rps": 2.927166284862369,
+      "p95Seconds": 0.009559375
+    }
+  ],
+  "traces": {
+    "healthy": {
+      "traceId": "b0837500c69ee9afc7040c17e9b7876d",
+      "callerSpanId": "4675fc943aa7a2fc",
+      "requestTime": "2026-12-15T11:20:03.656Z",
+      "profileStatus": "AVAILABLE",
+      "statusCode": 200,
+      "spans": [
+        {
+          "traceId": "b0837500c69ee9afc7040c17e9b7876d",
+          "spanId": "729144c4d486da26",
+          "parentSpanId": "4675fc943aa7a2fc",
+          "service": "order-query",
+          "kind": "SERVER",
+          "name": "GET /orders/{id}",
+          "durationMs": 7.382875,
+          "result": "complete",
+          "statusCode": 200,
+          "error": false
+        },
+        {
+          "traceId": "b0837500c69ee9afc7040c17e9b7876d",
+          "spanId": "ec350a942711383f",
+          "parentSpanId": "729144c4d486da26",
+          "service": "order-query",
+          "kind": "CLIENT",
+          "name": "GET",
+          "durationMs": 2.185416,
+          "statusCode": 200,
+          "error": false
+        },
+        {
+          "traceId": "b0837500c69ee9afc7040c17e9b7876d",
+          "spanId": "18765cfae8772b0f",
+          "parentSpanId": "ec350a942711383f",
+          "service": "driver",
+          "kind": "SERVER",
+          "name": "GET",
+          "durationMs": 0.8735,
+          "statusCode": 200,
+          "error": false
+        }
+      ],
+      "logs": [
+        {
+          "time": "2026-12-15T11:20:03.662Z",
+          "event": "order_query_detail",
+          "service": "order-query",
+          "level": "INFO",
+          "traceId": "b0837500c69ee9afc7040c17e9b7876d",
+          "spanId": "729144c4d486da26",
+          "result": "complete",
+          "logql": "{service_name=\"order-query\"} | trace_id=\"b0837500c69ee9afc7040c17e9b7876d\" | span_id=\"729144c4d486da26\" | event=\"order_query_detail\" | severity_text=\"INFO\""
+        },
+        {
+          "time": "2026-12-15T11:20:03.661Z",
+          "event": "driver_profile_lookup",
+          "service": "driver",
+          "level": "INFO",
+          "traceId": "b0837500c69ee9afc7040c17e9b7876d",
+          "spanId": "18765cfae8772b0f",
+          "result": "available",
+          "logql": "{service_name=\"driver\"} | trace_id=\"b0837500c69ee9afc7040c17e9b7876d\" | span_id=\"18765cfae8772b0f\" | event=\"driver_profile_lookup\" | severity_text=\"INFO\""
+        }
+      ]
+    },
+    "outage": {
+      "traceId": "08325fda086ffdd63821f46668f045a2",
+      "callerSpanId": "5614086f9484cbad",
+      "requestTime": "2026-12-15T11:20:17.237Z",
+      "profileStatus": "UNAVAILABLE",
+      "statusCode": 200,
+      "spans": [
+        {
+          "traceId": "08325fda086ffdd63821f46668f045a2",
+          "spanId": "223ff19676f2d797",
+          "parentSpanId": "5614086f9484cbad",
+          "service": "order-query",
+          "kind": "SERVER",
+          "name": "GET /orders/{id}",
+          "durationMs": 130.768,
+          "result": "degraded",
+          "statusCode": 200,
+          "error": false
+        },
+        {
+          "traceId": "08325fda086ffdd63821f46668f045a2",
+          "spanId": "b700c58ab8da696f",
+          "parentSpanId": "223ff19676f2d797",
+          "service": "order-query",
+          "kind": "CLIENT",
+          "name": "GET",
+          "durationMs": 11.395208,
+          "errorType": "ENOTFOUND",
+          "error": true
+        },
+        {
+          "traceId": "08325fda086ffdd63821f46668f045a2",
+          "spanId": "ca27e53db838ca09",
+          "parentSpanId": "223ff19676f2d797",
+          "service": "order-query",
+          "kind": "CLIENT",
+          "name": "GET",
+          "durationMs": 14.275666,
+          "errorType": "ENOTFOUND",
+          "error": true
+        }
+      ],
+      "logs": [
+        {
+          "time": "2026-12-15T11:20:17.371Z",
+          "event": "order_query_detail",
+          "service": "order-query",
+          "level": "WARN",
+          "traceId": "08325fda086ffdd63821f46668f045a2",
+          "spanId": "223ff19676f2d797",
+          "result": "degraded",
+          "logql": "{service_name=\"order-query\"} | trace_id=\"08325fda086ffdd63821f46668f045a2\" | span_id=\"223ff19676f2d797\" | event=\"order_query_detail\" | severity_text=\"WARN\""
+        },
+        {
+          "time": "2026-12-15T11:20:17.257Z",
+          "event": "driver_lookup_retry",
+          "service": "order-query",
+          "level": "WARN",
+          "traceId": "08325fda086ffdd63821f46668f045a2",
+          "spanId": "223ff19676f2d797",
+          "reason": "network",
+          "logql": "{service_name=\"order-query\"} | trace_id=\"08325fda086ffdd63821f46668f045a2\" | span_id=\"223ff19676f2d797\" | event=\"driver_lookup_retry\" | severity_text=\"WARN\""
+        },
+        {
+          "time": "2026-12-15T11:20:17.371Z",
+          "event": "driver_lookup_failed",
+          "service": "order-query",
+          "level": "WARN",
+          "traceId": "08325fda086ffdd63821f46668f045a2",
+          "spanId": "223ff19676f2d797",
+          "reason": "network",
+          "logql": "{service_name=\"order-query\"} | trace_id=\"08325fda086ffdd63821f46668f045a2\" | span_id=\"223ff19676f2d797\" | event=\"driver_lookup_failed\" | severity_text=\"WARN\""
+        }
+      ]
+    }
+  },
+  "orderId": "0ca60fd2-3453-4ed9-a857-4585cfa1faaf",
+  "driverStoppedAt": "2026-12-15T11:20:16.852Z",
+  "driverRestartAt": "2026-12-15T11:20:50.986Z",
+  "driverProfileRecoveredAt": "2026-12-15T11:20:54.382Z",
+  "supplemental": {
+    "start": "2026-12-15T11:20:16.852Z",
+    "end": "2026-12-15T11:20:50.986Z",
+    "tempoSearch": {
+      "query": "{ resource.service.name = \"order-query\" && span.http.route = \"/orders/{id}\" && span.app.order_query.result = \"degraded\" } && { resource.service.name = \"order-query\" && span:kind = client && span:status = error }",
+      "matchCount": 17,
+      "observedTraceId": "08325fda086ffdd63821f46668f045a2"
+    },
+    "lokiCircuitSkipped": {
+      "query": "{service_name=\"order-query\"} | event=\"driver_lookup_circuit_skipped\"",
+      "matchCount": 86,
+      "first": {
+        "time": "2026-12-15T11:20:18.221Z",
+        "level": "WARN",
+        "event": "driver_lookup_circuit_skipped",
+        "traceId": "8736168a77a33c98e2e16024a7a9ac65",
+        "spanId": "7eefc4febc861a91"
+      }
+    }
+  }
+}
