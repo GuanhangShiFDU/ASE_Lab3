@@ -18,6 +18,7 @@ async function fetchDriver(url, token, driverId) {
       await response.body?.cancel().catch(() => {});
       return {
         driver: null,
+        failureReason: `http_${response.status}`,
         retryReason: response.status >= 500 ? `http_${response.status}` : null,
       };
     }
@@ -25,10 +26,10 @@ async function fetchDriver(url, token, driverId) {
     const profile = await response.json();
     const driver = profile?.driverId === driverId && typeof profile.displayName === 'string'
       ? { driverId, displayName: profile.displayName } : null;
-    return { driver, retryReason: null };
+    return { driver, failureReason: driver ? null : 'invalid_profile', retryReason: null };
   } catch (error) {
-    const retryReason = signal.aborted ? 'timeout' : error instanceof SyntaxError ? null : 'network';
-    return { driver: null, retryReason };
+    const failureReason = signal.aborted ? 'timeout' : error instanceof SyntaxError ? 'invalid_json' : 'network';
+    return { driver: null, failureReason, retryReason: failureReason === 'invalid_json' ? null : failureReason };
   }
 }
 
@@ -76,6 +77,7 @@ export function createDriverLookup({
           state.failures = 0;
         }
       }
+      if (result.failureReason) log('failed', { reason: result.failureReason });
       return result.driver;
     } finally {
       inFlight--;

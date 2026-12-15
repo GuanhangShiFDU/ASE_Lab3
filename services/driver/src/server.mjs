@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { checkDatabase, createDatabase } from '../shared/database.mjs';
+import { createEventLogger } from '../shared/event-logger.mjs';
 import { issueUserToken, secretsMatch, verifyUserToken } from '../shared/jwt.mjs';
 import { createDriverStore, initializeDriverStore } from './driver-store.mjs';
 
@@ -20,6 +21,7 @@ const internalDriver = /^\/internal\/drivers\/([A-Za-z0-9_-]{1,32})(?:\/(reserve
 const signingKey = process.env.LAB3_AUTH_SIGNING_KEY;
 const internalToken = process.env.LAB3_INTERNAL_TOKEN;
 const port = Number(process.env.PORT ?? 3000);
+const log = createEventLogger('driver');
 
 if (!signingKey || !internalToken || signingKey === internalToken) {
   throw Error('Driver needs distinct LAB3_AUTH_SIGNING_KEY and LAB3_INTERNAL_TOKEN values');
@@ -109,8 +111,18 @@ async function handleInternal(request, response, path) {
   if (!match) throw notFound('Route');
   const [, id, action] = match;
   if (!action && request.method === 'GET') {
-    const driver = await drivers.get(id);
-    if (!driver) throw notFound('Driver');
+    let driver;
+    try {
+      driver = await drivers.get(id);
+    } catch (error) {
+      logDriverProfile('ERROR', 'error', 503);
+      throw error;
+    }
+    if (!driver) {
+      logDriverProfile('WARN', 'not_found', 404);
+      throw notFound('Driver');
+    }
+    logDriverProfile('INFO', 'available', 200);
     return send(response, 200, driver);
   }
   if (!action || request.method !== 'POST') throw notFound('Route');
@@ -122,6 +134,13 @@ async function handleInternal(request, response, path) {
   if (result.conflict) throw new HttpError(409, 'STATE_CONFLICT', result.conflict);
   console.info('[driver]', action, id, orderId, result.released ?? 'reserved');
   return send(response, 200, action === 'reserve' ? result.driver : result);
+}
+
+function logDriverProfile(level, result, status) {
+  log(level, 'driver_profile_lookup', {
+    'http.route': '/internal/drivers/{driverId}', 'http.request.method': 'GET',
+    'http.response.status_code': status, result,
+  });
 }
 
 createServer(async (request, response) => {

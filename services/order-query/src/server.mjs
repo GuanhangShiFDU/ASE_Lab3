@@ -1,11 +1,13 @@
 import { createServer } from 'node:http';
-import { trace } from '@opentelemetry/api';
+import { context, trace } from '@opentelemetry/api';
 import { checkDatabase, createDatabase } from '../shared/database.mjs';
+import { createEventLogger } from '../shared/event-logger.mjs';
 import { createInboxHandler, initializeInbox } from './inbox.mjs';
 import { createReadModel, initializeReadModel, startProjector } from './read-model.mjs';
 import { createDriverLookup, createReadHandler } from './http.mjs';
 
 const service = 'order-query';
+const log = createEventLogger(service);
 const port = Number(process.env.PORT ?? 3000);
 const token = process.env.LAB3_INTERNAL_TOKEN;
 const signingKey = process.env.LAB3_AUTH_SIGNING_KEY;
@@ -17,12 +19,26 @@ await initializeReadModel(database);
 const receiveEvent = createInboxHandler(database, token);
 const read = createReadHandler({
   model: createReadModel(database), signingKey,
-  lookupDriver: createDriverLookup({ url: process.env.DRIVER_URL ?? 'http://driver:3000', token }),
+  lookupDriver: createDriverLookup({
+    url: process.env.DRIVER_URL ?? 'http://driver:3000', token,
+    log(event, details) {
+      const level = ['circuit_closed', 'circuit_half_open'].includes(event) ? 'INFO' : 'WARN';
+      log(level, `driver_lookup_${event}`, { dependency: 'driver', ...details });
+    },
+  }),
   startDetailObservation() {
-    const span = trace.getActiveSpan();
+    const requestContext = context.active();
+    const span = trace.getSpan(requestContext);
     span?.setAttribute('http.route', '/orders/{id}');
     span?.updateName('GET /orders/{id}');
-    return result => span?.setAttribute('app.order_query.result', result);
+    return result => {
+      span?.setAttribute('app.order_query.result', result);
+      const level = result === 'error' ? 'ERROR' : result === 'degraded' ? 'WARN' : 'INFO';
+      log(level, 'order_query_detail', {
+        'http.route': '/orders/{id}', 'http.request.method': 'GET',
+        'http.response.status_code': result === 'error' ? 503 : 200, result,
+      }, requestContext);
+    };
   },
 });
 
